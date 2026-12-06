@@ -1,0 +1,41 @@
+name: Auxnote Windows release candidate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    if: github.repository == 'nyakaito/auxnote'
+    runs-on: windows-latest
+    env:
+      AUXNOTE_UPDATE_PUBLIC_KEY: ${{ vars.AUXNOTE_UPDATE_PUBLIC_KEY }}
+      AUXNOTE_SPOTIFY_CLIENT_ID: ${{ vars.AUXNOTE_SPOTIFY_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - name: Require Auxnote's own public update key
+        shell: pwsh
+        run: |
+          $key = $env:AUXNOTE_UPDATE_PUBLIC_KEY.Trim()
+          $upstream = (Get-Content -Raw -LiteralPath 'assets/update-public-key.hex').Trim()
+          if ($key -notmatch '^[a-fA-F0-9]{64}$' -or $key -ieq $upstream) {
+            throw 'Set AUXNOTE_UPDATE_PUBLIC_KEY to the 64 hex digits of your own Ed25519 public key.'
+          }
+      - name: Offline demo and update-launch tests
+        run: cargo test --locked --no-default-features --features demo --test windows_demo_smoke --test branding --test auth_browser_pages --test update_launch
+      - name: Build Windows x64 candidate
+        run: cargo build --locked --release --no-default-features --target x86_64-pc-windows-msvc
+      - name: Package candidate and checksum manifest
+        shell: pwsh
+        run: ./packaging/new-auxnote-release.ps1 -Executable target/x86_64-pc-windows-msvc/release/spotifast.exe -OutputDirectory candidate
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: auxnote-windows-x64-signing-input
+          path: |
+            candidate/*.zip
+            candidate/checksums.txt
+          if-no-files-found: error

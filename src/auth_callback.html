@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}} · Auxnote</title>
+  <link rel="icon" href="data:image/png;base64,{{icon}}">
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #0c0c0c;
+      --panel: #151515;
+      --edge: #343733;
+      --text: #f5f5f3;
+      --muted: #bdbfba;
+      --accent: #cbe8b6;
+      --glow: #35422e;
+      font: 100%/1.5 system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      min-height: 100svh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: clamp(1rem, 5vw, 3rem);
+      color: var(--text);
+      background: radial-gradient(ellipse at 50% 0, var(--glow), transparent 68%), var(--background);
+    }
+    main {
+      width: min(100%, 34rem);
+      padding: clamp(1.5rem, 6vw, 3rem);
+      border: 1px solid var(--edge);
+      border-radius: 1.5rem;
+      background: var(--panel);
+      box-shadow: 0 1rem 3rem #0005;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      width: fit-content;
+      font-size: 1.15rem;
+      font-weight: 750;
+      letter-spacing: -.035em;
+    }
+    .brand img { width: 2.75rem; height: 2.75rem; border-radius: .8rem; }
+    .status {
+      display: flex;
+      align-items: center;
+      gap: .55rem;
+      margin: 1.75rem 0 .5rem;
+      color: var(--accent);
+      font-size: .9rem;
+      font-weight: 700;
+    }
+    .status::before {
+      content: "";
+      width: .55rem;
+      height: .55rem;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    [data-result="retry"] .status { color: #ffb9b8; }
+    h1 { margin: 0; font-size: clamp(1.8rem, 7vw, 2.55rem); line-height: 1.12; letter-spacing: -.045em; }
+    .instruction { max-width: 36ch; margin: .9rem 0 0; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main data-result="{{result}}">
+    <div class="brand"><img src="data:image/png;base64,{{icon}}" alt="" width="44" height="44">Auxnote</div>
+    <p class="status">{{status}}</p>
+    <h1>{{heading}}</h1>
+    <p class="instruction">{{instruction}}</p>
+  </main>
+</body>
+</html>
