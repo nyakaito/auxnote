@@ -5,9 +5,27 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $executablePath = (Resolve-Path -LiteralPath $Executable).Path
-$versionOutput = & $executablePath --version
-$versionMatch = [regex]::Match(($versionOutput -join [char]10).Trim(), '^auxnote (\d+\.\d+\.\d+)$')
-if ($LASTEXITCODE -ne 0 -or !$versionMatch.Success) {
+# A release build uses the Windows GUI subsystem. Capture stdout from a real
+# child process rather than relying on PowerShell's native invocation rules.
+$versionProbe = New-Object System.Diagnostics.Process
+$versionProbe.StartInfo.FileName = $executablePath
+$versionProbe.StartInfo.Arguments = '--version'
+$versionProbe.StartInfo.UseShellExecute = $false
+$versionProbe.StartInfo.RedirectStandardOutput = $true
+$versionProbe.StartInfo.CreateNoWindow = $true
+try {
+    if (!$versionProbe.Start()) { throw 'Could not start the Auxnote version probe.' }
+    $versionOutput = $versionProbe.StandardOutput.ReadToEndAsync()
+    if (!$versionProbe.WaitForExit(15000)) {
+        $versionProbe.Kill()
+        throw 'Auxnote did not report its version in time.'
+    }
+    $versionMatch = [regex]::Match($versionOutput.GetAwaiter().GetResult().Trim(), '^auxnote (\d+\.\d+\.\d+)$')
+    $versionExit = $versionProbe.ExitCode
+} finally {
+    $versionProbe.Dispose()
+}
+if ($versionExit -ne 0 -or !$versionMatch.Success) {
     throw 'Expected an Auxnote Windows executable reporting a stable version.'
 }
 $version = $versionMatch.Groups[1].Value
